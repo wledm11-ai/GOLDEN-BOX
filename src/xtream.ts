@@ -101,7 +101,7 @@ export async function loadXtreamCatalog(profile: XtreamProfile): Promise<XtreamC
 }
 
 export async function loadXtreamSection(profile: XtreamProfile, section: XtreamSection, categoryId?: string): Promise<Title[]> {
-  const extra: Record<string, string> = { limit: '100', start: '0' };
+  const extra: Record<string, string> = { limit: '1000', start: '0' };
   if (categoryId) extra.category_id = categoryId;
   if (section === 'Live TV') {
     const categories = await request<Category[]>(profile, 'get_live_categories');

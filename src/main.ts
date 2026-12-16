@@ -37,7 +37,8 @@ function escapeAttribute(value: string) {
 
 function visibleTitles() {
   const base = activeSection === 'Home' ? titles : titles.filter((item) => item.type === activeSection);
-  const filteredByFolder = activeFolder.toLowerCase().startsWith('all') || ['Continue watching', 'Trending now', 'New releases', 'Top rated'].includes(activeFolder)
+  const hasXtreamResults = base.some((item) => item.source === 'xtream');
+  const filteredByFolder = hasXtreamResults || activeFolder.toLowerCase().startsWith('all') || ['Continue watching', 'Trending now', 'New releases', 'Top rated'].includes(activeFolder)
     ? base
     : base.filter((item) => item.genre.toLowerCase().includes(activeFolder.replace(/s$/, '').toLowerCase()) || (activeFolder === 'Trending' && (item.rating >= 8.5 || item.badge === 'Featured')) || (activeFolder === 'Entertainment' && item.type === 'Live TV'));
   return query.trim() ? filteredByFolder.filter((item) => item.title.toLowerCase().includes(query.toLowerCase())) : filteredByFolder;
@@ -119,7 +120,6 @@ function render() {
         </div>
       </section>
 
-      <footer class="statusbar"><span class="status-icon">▣</span><span><strong>${providerState === 'connected' ? 'Xtream connected' : providerState === 'loading' ? 'Connecting to Xtream…' : providerState === 'error' ? 'Connection error' : 'Ready to watch'}</strong><small> ${providerMessage}</small></span><span class="status-key">Press <b>Enter</b> to open</span></footer>
     </main>
     ${selectedTitle ? detailsModal(selectedTitle) : ''}
     ${playerTitle ? `<div class="player-overlay ${playerFullscreen ? 'is-fullscreen' : ''}" data-action="close-player">${playerMarkup(playerTitle, playerFullscreen, false)}</div>` : ''}

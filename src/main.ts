@@ -9,11 +9,27 @@ let selectedTitle: Title | null = null;
 let playerTitle: Title | null = null;
 let playerFullscreen = false;
 let subtitlesOn = true;
+let settingsOpen = false;
 let query = '';
 
 const demoVideo = 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
+
+type XtreamProfile = { server: string; username: string; password: string };
+
+function loadXtreamProfile(): XtreamProfile {
+  try {
+    const stored = localStorage.getItem('goldenbox.xtream.profile');
+    return stored ? { server: '', username: '', password: '', ...JSON.parse(stored) } : { server: '', username: '', password: '' };
+  } catch { return { server: '', username: '', password: '' }; }
+}
+
+let xtreamProfile = loadXtreamProfile();
+
+function escapeAttribute(value: string) {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 function visibleTitles() {
   const base = activeSection === 'Home' ? titles : titles.filter((item) => item.type === activeSection);
@@ -102,6 +118,7 @@ function render() {
     </main>
     ${selectedTitle ? detailsModal(selectedTitle) : ''}
     ${playerTitle ? `<div class="player-overlay ${playerFullscreen ? 'is-fullscreen' : ''}" data-action="close-player">${playerMarkup(playerTitle, playerFullscreen, false)}</div>` : ''}
+    ${settingsOpen ? settingsModal() : ''}
     <div class="toast" role="status" aria-live="polite"></div>
   `;
   bindEvents();
@@ -124,9 +141,25 @@ function showToast(message: string) {
   window.setTimeout(() => toast.classList.remove('visible'), 2200);
 }
 
+function settingsModal() {
+  const saved = Boolean(xtreamProfile.server && xtreamProfile.username && xtreamProfile.password);
+  return `<div class="modal-backdrop settings-backdrop" data-action="close-settings"><section class="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <button class="modal-close focusable" data-focus="settings-close" data-action="close-settings" aria-label="Close settings">×</button>
+    <div class="settings-header"><span class="settings-icon">⚙</span><div><p class="eyebrow">Provider connection</p><h2 id="settings-title">Xtream IPTV</h2></div>${saved ? '<span class="saved-dot">Saved on this device</span>' : ''}</div>
+    <p class="settings-intro">Save your provider connection once. GOLDEN BOX will restore it automatically the next time it opens.</p>
+    <div class="settings-form">
+      <label>Server URL<input class="text-input focusable" data-focus="xtream-server" data-field="server" value="${escapeAttribute(xtreamProfile.server)}" placeholder="https://provider.example.com" autocomplete="url" /></label>
+      <label>Username<input class="text-input focusable" data-focus="xtream-username" data-field="username" value="${escapeAttribute(xtreamProfile.username)}" placeholder="Xtream username" autocomplete="username" /></label>
+      <label>Password<input class="text-input focusable" data-focus="xtream-password" data-field="password" type="password" value="${escapeAttribute(xtreamProfile.password)}" placeholder="Xtream password" autocomplete="current-password" /></label>
+    </div>
+    <div class="settings-footer"><span class="settings-note">Stored locally on this device. Never commit these values to GitHub.</span><div class="detail-actions"><button class="ghost-cta focusable" data-focus="settings-cancel" data-action="close-settings">Cancel</button><button class="primary-cta focusable" data-focus="settings-save" data-action="save-xtream">Save connection</button></div></div>
+  </section></div>`;
+}
+
 function handleAction(action: string, target?: HTMLElement) {
   if (action === 'close-details') { selectedTitle = null; focusedId = 'card-emberfall'; render(); return; }
   if (action === 'close-player') { playerTitle = null; playerFullscreen = false; focusedId = 'nav-Live TV'; render(); return; }
+  if (action === 'close-settings') { settingsOpen = false; focusedId = 'settings'; render(); return; }
   if (action === 'info') { selectedTitle = titles[0]; render(); return; }
   if (action === 'play') { if (selectedTitle) { playerTitle = selectedTitle; selectedTitle = null; playerFullscreen = true; render(); } else showToast('Playback demo — connect your provider to start streaming.'); return; }
   if (action === 'open-player') { playerTitle = titles.find((item) => item.type === 'Live TV') || titles[0]; playerFullscreen = true; render(); return; }
@@ -139,7 +172,16 @@ function handleAction(action: string, target?: HTMLElement) {
     if (value !== null) { query = value; activeSection = 'Home'; render(); }
     return;
   }
-  if (action === 'settings') { showToast('Settings panel coming next.'); return; }
+  if (action === 'settings') { settingsOpen = true; focusedId = 'xtream-server'; render(); return; }
+  if (action === 'save-xtream') {
+    const fields = Array.from(document.querySelectorAll<HTMLInputElement>('[data-field]')).reduce<Record<string, string>>((result, input) => { result[input.dataset.field || ''] = input.value.trim(); return result; }, {});
+    xtreamProfile = { server: fields.server || '', username: fields.username || '', password: fields.password || '' };
+    try { localStorage.setItem('goldenbox.xtream.profile', JSON.stringify(xtreamProfile)); } catch { /* Storage may be unavailable. */ }
+    settingsOpen = false;
+    render();
+    showToast(xtreamProfile.server && xtreamProfile.username && xtreamProfile.password ? 'Xtream connection saved on this device.' : 'Connection cleared. Add all three fields to save it.');
+    return;
+  }
   if (target?.dataset.folder) { activeFolder = target.dataset.folder; focusedId = `folder-${activeFolder}`; render(); return; }
   if (target?.dataset.section) { activeSection = target.dataset.section as Section; activeFolder = folders[activeSection][0]; focusedId = `nav-${activeSection}`; render(); }
 }

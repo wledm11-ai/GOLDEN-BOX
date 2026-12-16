@@ -172,9 +172,9 @@ async function connectXtream() {
     activeSection = 'Home';
     activeFolder = folders.Home[0];
     providerState = 'connected';
-    providerMessage = `${catalog.titles.length} titles loaded from your provider`;
+    providerMessage = `${catalog.titles.length} titles loaded${catalog.warnings.length ? ` · ${catalog.warnings.length} large list(s) skipped` : ''}`;
     render();
-    showToast(`Connected. Loaded ${catalog.titles.length} titles.`);
+    showToast(catalog.warnings.length ? `Connected partially. Loaded ${catalog.titles.length} titles.` : `Connected. Loaded ${catalog.titles.length} titles.`);
   } catch (error) {
     providerState = 'error';
     providerMessage = error instanceof Error ? error.message : 'Could not reach the Xtream server';

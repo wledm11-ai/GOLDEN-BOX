@@ -3,7 +3,7 @@ import type { ContentType, Title } from './data';
 
 export type XtreamProfile = { server: string; username: string; password: string };
 export type XtreamFolders = Record<'Home' | 'Live TV' | 'Movies' | 'Series', string[]>;
-export type XtreamCatalog = { titles: Title[]; folders: XtreamFolders };
+export type XtreamCatalog = { titles: Title[]; folders: XtreamFolders; warnings: string[] };
 
 const fallbackPoster = '/manus-storage/public/async-images/xH0LbKZRTiv94OK5IGgL3M/image-3.webp';
 
@@ -64,14 +64,28 @@ export async function loadXtreamCatalog(profile: XtreamProfile): Promise<XtreamC
   if (!profile.server || !profile.username || !profile.password) throw new Error('Enter the Xtream server, username, and password first');
   await request(profile, 'get_user_info');
 
-  const [liveCategories, liveStreams, vodCategories, vodStreams, seriesCategories, series] = await Promise.all([
+  const results = await Promise.allSettled([
     request<Array<{ category_id: string; category_name: string }>>(profile, 'get_live_categories'),
-    request<Array<Record<string, unknown>>>(profile, 'get_live_streams'),
+    request<Array<Record<string, unknown>>>(profile, 'get_live_streams', { limit: '500', start: '0' }),
     request<Array<{ category_id: string; category_name: string }>>(profile, 'get_vod_categories'),
-    request<Array<Record<string, unknown>>>(profile, 'get_vod_streams'),
+    request<Array<Record<string, unknown>>>(profile, 'get_vod_streams', { limit: '200', start: '0' }),
     request<Array<{ category_id: string; category_name: string }>>(profile, 'get_series_categories'),
-    request<Array<Record<string, unknown>>>(profile, 'get_series'),
+    request<Array<Record<string, unknown>>>(profile, 'get_series', { limit: '200', start: '0' }),
   ]);
+  const warnings: string[] = [];
+  const value = <T>(index: number, fallback: T): T => {
+    const result = results[index];
+    if (result.status === 'fulfilled') return result.value as T;
+    warnings.push(result.reason instanceof Error ? result.reason.message : `Xtream request ${index + 1} failed`);
+    return fallback;
+  };
+  const liveCategories = value(0, [] as Array<{ category_id: string; category_name: string }>);
+  const liveStreams = value(1, [] as Array<Record<string, unknown>>);
+  const vodCategories = value(2, [] as Array<{ category_id: string; category_name: string }>);
+  const vodStreams = value(3, [] as Array<Record<string, unknown>>);
+  const seriesCategories = value(4, [] as Array<{ category_id: string; category_name: string }>);
+  const series = value(5, [] as Array<Record<string, unknown>>);
+  if (!liveStreams.length && !vodStreams.length && !series.length) throw new Error(warnings[0] || 'Xtream returned no content');
 
   const categoryName = (categories: Array<{ category_id: string; category_name: string }>, id: unknown) => categories.find((category) => category.category_id === String(id))?.category_name || 'General';
   const mediaUrl = (kind: 'live' | 'movie', id: unknown, extension: unknown) => `${baseUrl(profile)}/${kind}/${encodeURIComponent(profile.username)}/${encodeURIComponent(profile.password)}/${id}.${extension || (kind === 'live' ? 'ts' : 'mp4')}`;
@@ -97,6 +111,7 @@ export async function loadXtreamCatalog(profile: XtreamProfile): Promise<XtreamC
   return {
     titles: [...liveTitles, ...vodTitles, ...seriesTitles],
     folders: { Home: ['All titles', 'Continue watching', 'Trending now', 'New releases', 'Top rated'], 'Live TV': ['All channels', ...names(liveCategories, 'General')], Movies: ['All movies', ...names(vodCategories, 'General')], Series: ['All series', ...names(seriesCategories, 'General')] },
+    warnings,
   };
 }
 

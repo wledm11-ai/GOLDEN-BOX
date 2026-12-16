@@ -1,3 +1,4 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type { ContentType, Title } from './data';
 
 export type XtreamProfile = { server: string; username: string; password: string };
@@ -16,9 +17,24 @@ function apiUrl(profile: XtreamProfile, action: string, extra: Record<string, st
 }
 
 async function request<T>(profile: XtreamProfile, action: string, extra: Record<string, string> = {}): Promise<T> {
-  const response = await fetch(apiUrl(profile, action, extra), { headers: { Accept: 'application/json' } });
-  if (!response.ok) throw new Error(`Xtream server returned ${response.status}`);
-  const data = await response.json() as T & { user_info?: { auth?: number; status?: string } };
+  const url = apiUrl(profile, action, extra);
+  let status = 200;
+  let rawData: unknown;
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const response = await CapacitorHttp.get({ url, headers: { Accept: 'application/json' } });
+      status = response.status;
+      rawData = response.data;
+    } else {
+      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      status = response.status;
+      rawData = await response.json();
+    }
+  } catch {
+    throw new Error(`Cannot reach Xtream server. Check the server URL and make sure it is online: ${baseUrl(profile)}`);
+  }
+  if (status < 200 || status >= 300) throw new Error(`Xtream server returned HTTP ${status}`);
+  const data = (typeof rawData === 'string' ? JSON.parse(rawData) : rawData) as T & { user_info?: { auth?: number; status?: string } };
   if (data.user_info && (data.user_info.auth === 0 || data.user_info.status === 'Disabled')) throw new Error('Xtream login was rejected');
   return data;
 }

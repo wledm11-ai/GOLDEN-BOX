@@ -1,7 +1,10 @@
 import './styles.css';
-import { folders, sectionCopy, sections, titles, type Section, type Title } from './data';
+import { folders as demoFolders, sectionCopy, sections, titles as demoTitles, type Section, type Title } from './data';
+import { loadSeriesStream, loadXtreamCatalog, type XtreamFolders, type XtreamProfile } from './xtream';
 
 const heroImage = '/manus-storage/public/async-images/xH0LbKZRTiv94OK5IGgL3M/image-1.webp';
+let titles: Title[] = demoTitles;
+let folders: XtreamFolders = { ...demoFolders };
 let activeSection: Section = 'Home';
 let activeFolder = folders.Home[0];
 let focusedId = 'play-featured';
@@ -10,13 +13,13 @@ let playerTitle: Title | null = null;
 let playerFullscreen = false;
 let subtitlesOn = true;
 let settingsOpen = false;
+let providerState: 'demo' | 'loading' | 'connected' | 'error' = 'demo';
+let providerMessage = 'Demo library — add your Xtream connection in Settings';
 let query = '';
 
 const demoVideo = 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
-
-type XtreamProfile = { server: string; username: string; password: string };
 
 function loadXtreamProfile(): XtreamProfile {
   try {
@@ -48,13 +51,14 @@ function card(title: Title) {
 }
 
 function playerMarkup(title: Title, fullscreen = false, preview = false) {
+  const source = title.streamUrl || demoVideo;
   return `<div class="player-shell ${fullscreen ? 'player-fullscreen' : 'player-preview'}" data-player="true">
     <div class="video-frame">
       <video class="media-video" poster="${title.poster}" preload="metadata" ${fullscreen ? 'autoplay muted' : ''}>
-        <source src="${demoVideo}" type="video/mp4" />
+        <source src="${escapeAttribute(source)}" type="${title.streamType === 'ts' ? 'video/mp2t' : 'video/mp4'}" />
         ${subtitlesOn ? '<track kind="subtitles" src="/subtitles/demo-ar.vtt" srclang="ar" label="العربية" default />' : ''}
       </video>
-      <div class="video-empty"><span class="video-mark">▶</span><strong>${preview ? 'Live preview' : 'GOLDEN BOX player'}</strong><small>${preview ? 'Press Enter for full screen' : 'Demo source — connect your provider to play'}</small></div>
+      <div class="video-empty"><span class="video-mark">▶</span><strong>${preview ? 'Live preview' : 'GOLDEN BOX player'}</strong><small>${preview ? 'Press Enter for full screen' : (title.streamUrl ? 'Xtream stream' : 'Demo source — connect your provider to play')}</small></div>
       <div class="player-topline"><span class="quality-pill">${title.type === 'Live TV' ? 'LIVE' : '4K UHD'}</span><span>${title.title}</span><button class="player-close focusable" data-focus="player-close" data-action="close-player" aria-label="Close player">×</button></div>
       <div class="player-controls"><button class="player-control focusable" data-focus="player-play" data-action="play-pause" aria-label="Play or pause">▶</button><button class="player-control focusable" data-focus="player-back" data-action="seek-back" aria-label="Back ten seconds">↶</button><button class="player-control focusable" data-focus="player-forward" data-action="seek-forward" aria-label="Forward ten seconds">↷</button><div class="player-progress"><span></span></div><span class="player-time">00:00 / 02:14</span><button class="player-control text-control focusable ${subtitlesOn ? 'enabled' : ''}" data-focus="player-subtitles" data-action="subtitles" aria-label="Toggle subtitles">CC</button><button class="player-control text-control focusable" data-focus="player-fullscreen" data-action="toggle-fullscreen" aria-label="Toggle full screen">⛶</button></div>
     </div>
@@ -64,7 +68,7 @@ function playerMarkup(title: Title, fullscreen = false, preview = false) {
 function render() {
   const copy = sectionCopy[activeSection];
   const list = visibleTitles();
-  const hero = titles[0];
+  const hero = titles[0] || demoTitles[0];
   const shelf = list;
   app.innerHTML = `
     <main class="app-shell" style="--hero-image: url('${heroImage}')">
@@ -114,7 +118,7 @@ function render() {
         </div>
       </section>
 
-      <footer class="statusbar"><span class="status-icon">▣</span><span><strong>Ready to watch</strong><small> Your remote is connected</small></span><span class="status-key">Press <b>Enter</b> to open</span></footer>
+      <footer class="statusbar"><span class="status-icon">▣</span><span><strong>${providerState === 'connected' ? 'Xtream connected' : providerState === 'loading' ? 'Connecting to Xtream…' : providerState === 'error' ? 'Connection error' : 'Ready to watch'}</strong><small> ${providerMessage}</small></span><span class="status-key">Press <b>Enter</b> to open</span></footer>
     </main>
     ${selectedTitle ? detailsModal(selectedTitle) : ''}
     ${playerTitle ? `<div class="player-overlay ${playerFullscreen ? 'is-fullscreen' : ''}" data-action="close-player">${playerMarkup(playerTitle, playerFullscreen, false)}</div>` : ''}
@@ -156,12 +160,59 @@ function settingsModal() {
   </section></div>`;
 }
 
+async function connectXtream() {
+  if (!xtreamProfile.server || !xtreamProfile.username || !xtreamProfile.password) return;
+  providerState = 'loading';
+  providerMessage = 'Loading channels, movies, and series…';
+  render();
+  try {
+    const catalog = await loadXtreamCatalog(xtreamProfile);
+    titles = catalog.titles;
+    folders = catalog.folders;
+    activeSection = 'Home';
+    activeFolder = folders.Home[0];
+    providerState = 'connected';
+    providerMessage = `${catalog.titles.length} titles loaded from your provider`;
+    render();
+    showToast(`Connected. Loaded ${catalog.titles.length} titles.`);
+  } catch (error) {
+    providerState = 'error';
+    providerMessage = error instanceof Error ? error.message : 'Could not reach the Xtream server';
+    render();
+    showToast(providerMessage);
+  }
+}
+
+async function startPlayback(title: Title) {
+  if (title.seriesId && !title.streamUrl) {
+    providerState = 'loading';
+    providerMessage = `Loading ${title.title} episodes…`;
+    render();
+    try {
+      const episode = await loadSeriesStream(xtreamProfile, title.seriesId);
+      playerTitle = { ...title, streamUrl: episode.url, streamType: episode.type };
+    } catch (error) {
+      providerState = 'error';
+      providerMessage = error instanceof Error ? error.message : 'Could not load the series episodes';
+      render();
+      showToast(providerMessage);
+      return;
+    }
+  } else {
+    playerTitle = title;
+  }
+  selectedTitle = null;
+  playerFullscreen = true;
+  providerState = providerState === 'loading' ? 'connected' : providerState;
+  render();
+}
+
 function handleAction(action: string, target?: HTMLElement) {
   if (action === 'close-details') { selectedTitle = null; focusedId = 'card-emberfall'; render(); return; }
   if (action === 'close-player') { playerTitle = null; playerFullscreen = false; focusedId = 'nav-Live TV'; render(); return; }
   if (action === 'close-settings') { settingsOpen = false; focusedId = 'settings'; render(); return; }
   if (action === 'info') { selectedTitle = titles[0]; render(); return; }
-  if (action === 'play') { if (selectedTitle) { playerTitle = selectedTitle; selectedTitle = null; playerFullscreen = true; render(); } else showToast('Playback demo — connect your provider to start streaming.'); return; }
+  if (action === 'play') { if (selectedTitle) void startPlayback(selectedTitle); else if (titles[0]) void startPlayback(titles[0]); return; }
   if (action === 'open-player') { playerTitle = titles.find((item) => item.type === 'Live TV') || titles[0]; playerFullscreen = true; render(); return; }
   if (action === 'toggle-fullscreen') { playerFullscreen = !playerFullscreen; render(); return; }
   if (action === 'play-pause') { const video = document.querySelector<HTMLVideoElement>('.player-overlay video, .live-stage video'); if (video) video.paused ? video.play() : video.pause(); return; }
@@ -180,6 +231,7 @@ function handleAction(action: string, target?: HTMLElement) {
     settingsOpen = false;
     render();
     showToast(xtreamProfile.server && xtreamProfile.username && xtreamProfile.password ? 'Xtream connection saved on this device.' : 'Connection cleared. Add all three fields to save it.');
+    if (xtreamProfile.server && xtreamProfile.username && xtreamProfile.password) void connectXtream();
     return;
   }
   if (target?.dataset.folder) { activeFolder = target.dataset.folder; focusedId = `folder-${activeFolder}`; render(); return; }
@@ -251,3 +303,4 @@ document.addEventListener('keydown', (event) => {
 });
 
 render();
+if (xtreamProfile.server && xtreamProfile.username && xtreamProfile.password) void connectXtream();

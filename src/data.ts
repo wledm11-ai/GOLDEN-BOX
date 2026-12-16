@@ -12,6 +12,10 @@ export type Title = {
   poster: string;
   cast: string[];
   badge?: string;
+  streamUrl?: string;
+  streamType?: string;
+  seriesId?: string;
+  source?: 'demo' | 'xtream';
 };
 
 const storage = '/manus-storage/public/async-images/xH0LbKZRTiv94OK5IGgL3M/';

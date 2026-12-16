@@ -1,0 +1,159 @@
+import './styles.css';
+import { sectionCopy, sections, titles, type Section, type Title } from './data';
+
+const heroImage = '/manus-storage/public/async-images/xH0LbKZRTiv94OK5IGgL3M/image-1.webp';
+let activeSection: Section = 'Home';
+let focusedId = 'play-featured';
+let selectedTitle: Title | null = null;
+let query = '';
+
+const app = document.querySelector<HTMLDivElement>('#app')!;
+
+function visibleTitles() {
+  const base = activeSection === 'Home' ? titles : titles.filter((item) => item.type === activeSection);
+  return query.trim() ? base.filter((item) => item.title.toLowerCase().includes(query.toLowerCase())) : base;
+}
+
+function card(title: Title) {
+  return `<button class="poster-card focusable" data-focus="card-${title.id}" data-title="${title.id}" aria-label="Open details for ${title.title}">
+    <span class="poster-wrap"><img src="${title.poster}" alt="${title.title} poster" loading="lazy" />${title.badge ? `<span class="badge">${title.badge}</span>` : ''}<span class="play-hint">▶</span></span>
+    <span class="poster-title">${title.title}</span>
+    <span class="poster-meta">${title.type} · ${title.year}</span>
+  </button>`;
+}
+
+function render() {
+  const copy = sectionCopy[activeSection];
+  const list = visibleTitles();
+  const hero = titles[0];
+  const shelf = list.slice(0, 7);
+  app.innerHTML = `
+    <main class="app-shell" style="--hero-image: url('${heroImage}')">
+      <div class="ambient-glow"></div>
+      <header class="topbar">
+        <button class="brand focusable" data-focus="brand" aria-label="CinemaBox home"><span class="aperture"><i></i></span><span class="brand-name">Cinema<span>Box</span></span><small>TV</small></button>
+        <nav class="nav-pills" aria-label="Primary navigation">
+          ${sections.map((section) => `<button class="nav-item focusable ${activeSection === section ? 'active' : ''}" data-focus="nav-${section}" data-section="${section}">${section}</button>`).join('')}
+        </nav>
+        <div class="utility-actions">
+          <button class="icon-button focusable" data-focus="search" data-action="search" aria-label="Search">⌕</button>
+          <button class="icon-button focusable" data-focus="settings" data-action="settings" aria-label="Settings">⚙</button>
+        </div>
+      </header>
+
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow">${copy.eyebrow} <span class="live-dot"></span></p>
+          <h1 id="hero-title">${activeSection === 'Home' ? hero.title : copy.title}</h1>
+          <p class="hero-tags">${activeSection === 'Home' ? hero.genre : 'Curated collection'} <span>·</span> 4K <span>·</span> Dolby Atmos</p>
+          <p class="hero-description">${activeSection === 'Home' ? hero.description : copy.description}</p>
+          <div class="hero-actions">
+            <button class="primary-cta focusable" data-focus="play-featured" data-action="play">▶ <span>${activeSection === 'Home' ? 'Play featured' : 'Explore shelf'}</span></button>
+            <button class="ghost-cta focusable" data-focus="info-featured" data-action="info">More info <span>→</span></button>
+          </div>
+        </div>
+        <div class="hero-poster"><img src="${hero.poster}" alt="${hero.title} poster" /><div class="poster-shine"></div></div>
+        <div class="hero-vignette"></div>
+      </section>
+
+      <section class="content-area" aria-label="Content shelves">
+        <div class="section-heading"><div><p class="eyebrow">Your library</p><h2>${activeSection === 'Home' ? 'Continue watching' : `${activeSection} picks`}</h2></div><span class="shelf-count">${shelf.length} titles</span></div>
+        <div class="poster-row">${shelf.length ? shelf.map(card).join('') : '<p class="empty-state">No titles match this shelf yet.</p>'}</div>
+      </section>
+
+      <footer class="statusbar"><span class="status-icon">▣</span><span><strong>Ready to watch</strong><small> Your remote is connected</small></span><span class="status-key">Press <b>Enter</b> to open</span></footer>
+    </main>
+    ${selectedTitle ? detailsModal(selectedTitle) : ''}
+    <div class="toast" role="status" aria-live="polite"></div>
+  `;
+  bindEvents();
+  restoreFocus();
+}
+
+function detailsModal(title: Title) {
+  return `<div class="modal-backdrop" data-action="close-details"><section class="details-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" data-modal="true">
+    <button class="modal-close focusable" data-focus="modal-close" data-action="close-details" aria-label="Close details">×</button>
+    <div class="detail-image"><img src="${title.poster}" alt="${title.title} poster" /></div>
+    <div class="detail-copy"><p class="eyebrow">${title.type} <span>·</span> ${title.year}</p><h2 id="detail-title">${title.title}</h2><div class="detail-metrics"><span class="rating">★ ${title.rating}</span><span>${title.runtime}</span><span>4K UHD</span></div><p>${title.description}</p><div class="cast"><span>Cast</span>${title.cast.map((person) => `<b>${person}</b>`).join('')}</div><div class="detail-actions"><button class="primary-cta focusable" data-focus="detail-play" data-action="play">▶ Play now</button><button class="ghost-cta focusable" data-focus="detail-subtitles" data-action="subtitles">CC Subtitles</button></div></div>
+  </section></div>`;
+}
+
+function showToast(message: string) {
+  const toast = document.querySelector<HTMLDivElement>('.toast');
+  if (!toast) return;
+  toast.textContent = message;
+  toast.classList.add('visible');
+  window.setTimeout(() => toast.classList.remove('visible'), 2200);
+}
+
+function handleAction(action: string, target?: HTMLElement) {
+  if (action === 'close-details') { selectedTitle = null; focusedId = 'card-emberfall'; render(); return; }
+  if (action === 'info') { selectedTitle = titles[0]; render(); return; }
+  if (action === 'play') { showToast('Playback demo — connect your provider to start streaming.'); return; }
+  if (action === 'subtitles') { showToast('Online subtitles are ready for TMDB integration.'); return; }
+  if (action === 'search') {
+    const value = window.prompt('Search CinemaBox', query);
+    if (value !== null) { query = value; activeSection = 'Home'; render(); }
+    return;
+  }
+  if (action === 'settings') { showToast('Settings panel coming next.'); return; }
+  if (target?.dataset.section) { activeSection = target.dataset.section as Section; focusedId = `nav-${activeSection}`; render(); }
+}
+
+function bindEvents() {
+  document.querySelectorAll<HTMLElement>('[data-section]').forEach((el) => el.addEventListener('click', () => handleAction('', el)));
+  document.querySelectorAll<HTMLElement>('[data-action]').forEach((el) => el.addEventListener('click', (event) => {
+    if (el.classList.contains('modal-backdrop') && event.target !== el) return;
+    handleAction(el.dataset.action || '', el);
+  }));
+  document.querySelectorAll<HTMLElement>('[data-title]').forEach((el) => el.addEventListener('click', () => {
+    selectedTitle = titles.find((item) => item.id === el.dataset.title) || null;
+    focusedId = 'modal-close';
+    render();
+  }));
+  document.querySelectorAll<HTMLElement>('.focusable').forEach((el) => el.addEventListener('focus', () => { focusedId = el.dataset.focus || focusedId; }));
+}
+
+function restoreFocus() {
+  const element = document.querySelector<HTMLElement>(`[data-focus="${focusedId}"]`) || document.querySelector<HTMLElement>('.focusable');
+  element?.focus();
+}
+
+function moveFocus(direction: 'left' | 'right' | 'up' | 'down') {
+  const active = document.activeElement as HTMLElement | null;
+  const items = Array.from(document.querySelectorAll<HTMLElement>('.focusable')).filter((el) => el.offsetParent !== null);
+  if (!active || !items.length) return;
+  if (selectedTitle) {
+    const index = items.indexOf(active);
+    if (direction === 'left' || direction === 'up') items[Math.max(0, index - 1)]?.focus();
+    if (direction === 'right' || direction === 'down') items[Math.min(items.length - 1, index + 1)]?.focus();
+    return;
+  }
+  const rect = active.getBoundingClientRect();
+  const candidates = items.map((el, index) => ({ el, index, rect: el.getBoundingClientRect() })).filter((item) => item.el !== active);
+  const horizontal = direction === 'left' || direction === 'right';
+  const forward = direction === 'right' || direction === 'down';
+  const scored = candidates.filter(({ rect: r }) => horizontal ? (forward ? r.left > rect.right - 20 : r.right < rect.left + 20) : (forward ? r.top > rect.bottom - 20 : r.bottom < rect.top + 20)).sort((a, b) => {
+    const aPrimary = horizontal ? Math.abs(a.rect.left - rect.left) : Math.abs(a.rect.top - rect.top);
+    const bPrimary = horizontal ? Math.abs(b.rect.left - rect.left) : Math.abs(b.rect.top - rect.top);
+    const aCross = horizontal ? Math.abs(a.rect.top - rect.top) : Math.abs(a.rect.left - rect.left);
+    const bCross = horizontal ? Math.abs(b.rect.top - rect.top) : Math.abs(b.rect.left - rect.left);
+    return (aCross - bCross) * 4 + aPrimary - bPrimary;
+  });
+  (scored[0]?.el || items[0]).focus();
+}
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    event.preventDefault(); moveFocus(event.key.replace('Arrow', '').toLowerCase() as 'left' | 'right' | 'up' | 'down');
+  }
+  if (event.key === 'Enter' || event.key === ' ') {
+    const active = document.activeElement as HTMLElement | null;
+    if (active && active.matches('.focusable')) { event.preventDefault(); active.click(); }
+  }
+  if (event.key === 'Escape' || event.key === 'Backspace') {
+    if (selectedTitle) { event.preventDefault(); selectedTitle = null; focusedId = 'card-emberfall'; render(); }
+  }
+});
+
+render();

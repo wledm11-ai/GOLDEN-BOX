@@ -100,8 +100,8 @@ export async function loadXtreamCatalog(profile: XtreamProfile): Promise<XtreamC
   return { titles: [], folders, warnings, categoryIds: { 'Live TV': categoryMap(liveCategories), Movies: categoryMap(vodCategories), Series: categoryMap(seriesCategories) } };
 }
 
-export async function loadXtreamSection(profile: XtreamProfile, section: XtreamSection, categoryId?: string): Promise<Title[]> {
-  const extra: Record<string, string> = { limit: '1000', start: '0' };
+export async function loadXtreamSection(profile: XtreamProfile, section: XtreamSection, categoryId?: string, start = 0, limit = 500): Promise<Title[]> {
+  const extra: Record<string, string> = { limit: String(limit), start: String(start) };
   if (categoryId) extra.category_id = categoryId;
   if (section === 'Live TV') {
     const categories = await request<Category[]>(profile, 'get_live_categories');

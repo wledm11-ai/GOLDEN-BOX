@@ -16,6 +16,8 @@ let subtitlesOn = true;
 let settingsOpen = false;
 let providerState: 'demo' | 'loading' | 'connected' | 'error' = 'demo';
 let providerMessage = 'Demo library — add your Xtream connection in Settings';
+let contentOffset = 0;
+let canLoadMore = false;
 let query = '';
 
 const demoVideo = 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4';
@@ -71,6 +73,7 @@ function render() {
   const copy = sectionCopy[activeSection];
   const list = visibleTitles();
   const hero = titles[0] || demoTitles[0];
+  const livePreviewTitle = titles.find((item) => item.type === 'Live TV') || demoTitles.find((item) => item.type === 'Live TV') || demoTitles[0];
   const shelf = list;
   app.innerHTML = `
     <main class="app-shell" style="--hero-image: url('${heroImage}')">
@@ -104,7 +107,7 @@ function render() {
       ${activeSection === 'Live TV' ? `<section class="live-stage" aria-label="Live TV preview">
         <div class="live-stage-heading"><div><p class="eyebrow">Live channel preview</p><h2>Watch before you open</h2></div><span class="live-now-pill"><i></i> Live now</span></div>
         <div class="live-stage-layout">
-          ${playerMarkup(titles.find((item) => item.type === 'Live TV') || titles[0], false, true)}
+          ${playerMarkup(livePreviewTitle, false, true)}
           <div class="live-channel-list"><p class="folder-label">Channels</p>${titles.filter((item) => item.type === 'Live TV').map((channel) => `<button class="channel-item focusable" data-focus="channel-${channel.id}" data-title="${channel.id}"><span class="channel-thumb"><img src="${channel.poster}" alt="" /></span><span><b>${channel.title}</b><small>${channel.genre}</small></span><em>LIVE</em></button>`).join('')}<button class="channel-item focusable" data-focus="channel-demo" data-action="open-player"><span class="channel-thumb channel-icon">▶</span><span><b>World Cinema</b><small>Featured stream</small></span><em>LIVE</em></button></div>
         </div>
       </section>` : ''}
@@ -116,7 +119,7 @@ function render() {
             <p class="folder-label">Folders</p>
             ${folders[activeSection].map((folder) => `<button class="folder-item focusable ${activeFolder === folder ? 'active' : ''}" data-focus="folder-${folder}" data-folder="${folder}"><span class="folder-icon">▱</span>${folder}</button>`).join('')}
           </aside>
-          <div class="catalog-grid">${shelf.length ? shelf.map(card).join('') : '<p class="empty-state">No titles match this folder yet.</p>'}</div>
+          <div class="catalog-grid">${shelf.length ? shelf.map(card).join('') : '<p class="empty-state">No titles loaded for this section yet.</p>'}${canLoadMore && providerState === 'connected' ? '<button class="load-more focusable" data-focus="load-more" data-action="load-more">＋ Load more</button>' : ''}</div>
         </div>
       </section>
 
@@ -171,6 +174,8 @@ async function connectXtream() {
     titles = [];
     folders = catalog.folders;
     categoryIds = catalog.categoryIds;
+    contentOffset = 0;
+    canLoadMore = false;
     activeSection = 'Home';
     activeFolder = folders.Home[0];
     providerState = 'connected';
@@ -185,18 +190,22 @@ async function connectXtream() {
   }
 }
 
-async function loadSection(section: Section, folder: string) {
+async function loadSection(section: Section, folder: string, append = false) {
   if (section === 'Home' || providerState === 'demo' || providerState === 'loading') return;
   const xtreamSection = section as XtreamSection;
   const categoryId = categoryIds[xtreamSection][folder];
+  const pageSize = 500;
+  if (!append) { contentOffset = 0; titles = []; }
   providerState = 'loading';
-  titles = [];
-  providerMessage = `Loading ${folder}…`; 
+  providerMessage = `Loading ${folder} (${contentOffset + 1}–${contentOffset + pageSize})…`;
   render();
   try {
-    titles = await loadXtreamSection(xtreamProfile, xtreamSection, categoryId);
+    const page = await loadXtreamSection(xtreamProfile, xtreamSection, categoryId, contentOffset, pageSize);
+    titles = append ? [...titles, ...page] : page;
+    contentOffset += page.length;
+    canLoadMore = page.length === pageSize && contentOffset < 70000;
     providerState = 'connected';
-    providerMessage = `${titles.length} items loaded from ${folder}`;
+    providerMessage = `${titles.length} items loaded from ${folder}${canLoadMore ? ' · more available' : ''}`;
     render();
   } catch (error) {
     providerState = 'error';
@@ -247,6 +256,7 @@ function handleAction(action: string, target?: HTMLElement) {
     return;
   }
   if (action === 'settings') { settingsOpen = true; focusedId = 'xtream-server'; render(); return; }
+  if (action === 'load-more') { void loadSection(activeSection, activeFolder, true); return; }
   if (action === 'save-xtream') {
     const fields = Array.from(document.querySelectorAll<HTMLInputElement>('[data-field]')).reduce<Record<string, string>>((result, input) => { result[input.dataset.field || ''] = input.value.trim(); return result; }, {});
     xtreamProfile = { server: fields.server || '', username: fields.username || '', password: fields.password || '' };

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">GOLDEN BOX</string>
+    <string name="title_activity_main">GOLDEN BOX</string>
+    <string name="package_name">com.goldenbox.tv</string>
+    <string name="custom_url_scheme">com.goldenbox.tv</string>
+</resources>

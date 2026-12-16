@@ -14,5 +14,6 @@
 - Live TV must expose a small in-section preview before opening the player full screen.
 - Movie and series playback must expose play/pause, seek backward/forward, full-screen, and subtitle controls.
 - Keep the current player source replaceable by Xtream stream URLs and provider subtitle tracks.
+- Package the application as a landscape Android TV app named GOLDEN BOX with application ID `com.goldenbox.tv`.
 - Leave clear integration seams for TMDB metadata/images, online subtitles, and Xtream playlists; do not require secrets in this prototype.
 - Use sample content only; do not imply the sample catalog is connected to a real service.

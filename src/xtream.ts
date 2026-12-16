@@ -16,21 +16,28 @@ function apiUrl(profile: XtreamProfile, action: string, extra: Record<string, st
   return `${baseUrl(profile)}/player_api.php?${params.toString()}`;
 }
 
+function withTimeout<T>(promise: Promise<T>, milliseconds: number, action: string) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<T>((_, reject) => { timer = setTimeout(() => reject(new Error(`Xtream request timed out while loading ${action}`)), milliseconds); });
+  return Promise.race([promise, timeout]).finally(() => { if (timer) clearTimeout(timer); });
+}
+
 async function request<T>(profile: XtreamProfile, action: string, extra: Record<string, string> = {}): Promise<T> {
   const url = apiUrl(profile, action, extra);
   let status = 200;
   let rawData: unknown;
   try {
     if (Capacitor.isNativePlatform()) {
-      const response = await CapacitorHttp.get({ url, headers: { Accept: 'application/json' } });
+      const response = await withTimeout(CapacitorHttp.get({ url, headers: { Accept: 'application/json' } }), 25000, action);
       status = response.status;
       rawData = response.data;
     } else {
-      const response = await fetch(url, { headers: { Accept: 'application/json' } });
+      const response = await withTimeout(fetch(url, { headers: { Accept: 'application/json' } }), 25000, action);
       status = response.status;
       rawData = await response.json();
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('timed out')) throw error;
     throw new Error(`Cannot reach Xtream server. Check the server URL and make sure it is online: ${baseUrl(profile)}`);
   }
   if (status < 200 || status >= 300) throw new Error(`Xtream server returned HTTP ${status}`);

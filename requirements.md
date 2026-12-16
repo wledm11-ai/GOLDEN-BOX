@@ -8,6 +8,8 @@
 - Include top navigation for Home, Live TV, Movies, and Series.
 - Include a hero feature with genre, title, description, and primary action.
 - Include poster shelves with concise labels and category badges.
+- Display folders vertically inside each top-level section, with a clear active-folder state.
+- Display catalog cards in a five-card-per-row TV grid with vertical page scrolling.
 - Selecting a title opens a detail view with description, rating, and cast chips.
 - Leave clear integration seams for TMDB metadata/images, online subtitles, and Xtream playlists; do not require secrets in this prototype.
 - Use sample content only; do not imply the sample catalog is connected to a real service.

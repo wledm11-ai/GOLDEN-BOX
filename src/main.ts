@@ -1,8 +1,9 @@
 import './styles.css';
-import { sectionCopy, sections, titles, type Section, type Title } from './data';
+import { folders, sectionCopy, sections, titles, type Section, type Title } from './data';
 
 const heroImage = '/manus-storage/public/async-images/xH0LbKZRTiv94OK5IGgL3M/image-1.webp';
 let activeSection: Section = 'Home';
+let activeFolder = folders.Home[0];
 let focusedId = 'play-featured';
 let selectedTitle: Title | null = null;
 let query = '';
@@ -11,7 +12,10 @@ const app = document.querySelector<HTMLDivElement>('#app')!;
 
 function visibleTitles() {
   const base = activeSection === 'Home' ? titles : titles.filter((item) => item.type === activeSection);
-  return query.trim() ? base.filter((item) => item.title.toLowerCase().includes(query.toLowerCase())) : base;
+  const filteredByFolder = activeFolder.toLowerCase().startsWith('all') || ['Continue watching', 'Trending now', 'New releases', 'Top rated'].includes(activeFolder)
+    ? base
+    : base.filter((item) => item.genre.toLowerCase().includes(activeFolder.replace(/s$/, '').toLowerCase()) || (activeFolder === 'Trending' && (item.rating >= 8.5 || item.badge === 'Featured')) || (activeFolder === 'Entertainment' && item.type === 'Live TV'));
+  return query.trim() ? filteredByFolder.filter((item) => item.title.toLowerCase().includes(query.toLowerCase())) : filteredByFolder;
 }
 
 function card(title: Title) {
@@ -26,7 +30,7 @@ function render() {
   const copy = sectionCopy[activeSection];
   const list = visibleTitles();
   const hero = titles[0];
-  const shelf = list.slice(0, 7);
+  const shelf = list;
   app.innerHTML = `
     <main class="app-shell" style="--hero-image: url('${heroImage}')">
       <div class="ambient-glow"></div>
@@ -56,9 +60,15 @@ function render() {
         <div class="hero-vignette"></div>
       </section>
 
-      <section class="content-area" aria-label="Content shelves">
-        <div class="section-heading"><div><p class="eyebrow">Your library</p><h2>${activeSection === 'Home' ? 'Continue watching' : `${activeSection} picks`}</h2></div><span class="shelf-count">${shelf.length} titles</span></div>
-        <div class="poster-row">${shelf.length ? shelf.map(card).join('') : '<p class="empty-state">No titles match this shelf yet.</p>'}</div>
+      <section class="content-area" aria-label="Content folders and cards">
+        <div class="section-heading"><div><p class="eyebrow">Your library</p><h2>${activeSection === 'Home' ? 'Browse your library' : `${activeSection} library`}</h2></div><span class="shelf-count">${shelf.length} titles</span></div>
+        <div class="library-layout">
+          <aside class="folder-rail" aria-label="Folders">
+            <p class="folder-label">Folders</p>
+            ${folders[activeSection].map((folder) => `<button class="folder-item focusable ${activeFolder === folder ? 'active' : ''}" data-focus="folder-${folder}" data-folder="${folder}"><span class="folder-icon">▱</span>${folder}</button>`).join('')}
+          </aside>
+          <div class="catalog-grid">${shelf.length ? shelf.map(card).join('') : '<p class="empty-state">No titles match this folder yet.</p>'}</div>
+        </div>
       </section>
 
       <footer class="statusbar"><span class="status-icon">▣</span><span><strong>Ready to watch</strong><small> Your remote is connected</small></span><span class="status-key">Press <b>Enter</b> to open</span></footer>
@@ -97,11 +107,13 @@ function handleAction(action: string, target?: HTMLElement) {
     return;
   }
   if (action === 'settings') { showToast('Settings panel coming next.'); return; }
-  if (target?.dataset.section) { activeSection = target.dataset.section as Section; focusedId = `nav-${activeSection}`; render(); }
+  if (target?.dataset.folder) { activeFolder = target.dataset.folder; focusedId = `folder-${activeFolder}`; render(); return; }
+  if (target?.dataset.section) { activeSection = target.dataset.section as Section; activeFolder = folders[activeSection][0]; focusedId = `nav-${activeSection}`; render(); }
 }
 
 function bindEvents() {
   document.querySelectorAll<HTMLElement>('[data-section]').forEach((el) => el.addEventListener('click', () => handleAction('', el)));
+  document.querySelectorAll<HTMLElement>('[data-folder]').forEach((el) => el.addEventListener('click', () => handleAction('', el)));
   document.querySelectorAll<HTMLElement>('[data-action]').forEach((el) => el.addEventListener('click', (event) => {
     if (el.classList.contains('modal-backdrop') && event.target !== el) return;
     handleAction(el.dataset.action || '', el);

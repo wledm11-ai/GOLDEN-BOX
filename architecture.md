@@ -13,7 +13,7 @@ Cinematic streaming lounge: dark neo-noir interface with warm marquee accents, a
 The near-black navy base recedes like a dark theater. Amber-gold signals active intent and premium moments. Muted steel-blue supports secondary controls without competing with the hero.
 
 ## Layout Paradigm
-A left-weighted hero rail opens into horizontal content shelves. On TV, the navigation sits high and the content breathes across a 16:9 canvas rather than collapsing into a phone-style central column.
+A left-weighted hero rail opens into a two-zone catalog: a vertical folder rail inside each section and a five-card-per-row content grid. On TV, the navigation sits high and the content breathes across a 16:9 canvas rather than collapsing into a phone-style central column.
 
 ## Signature Elements
 1. Amber pill selection for the active section and primary action.
@@ -21,7 +21,7 @@ A left-weighted hero rail opens into horizontal content shelves. On TV, the navi
 3. A translucent “glass” utility rail over a full-bleed cinematic hero.
 
 ## Interaction Philosophy
-Use arrow keys to move, Enter/Space to select, and Escape/Backspace to close details. Focus is never hidden; focused cards scale slightly and expose a bright outline.
+Use arrow keys to move between the vertical folder rail and the card grid, Enter/Space to select, and Escape/Backspace to close details. Focus is never hidden; focused folders and cards scale slightly and expose a bright outline.
 
 ## Animation
 Use restrained 180–260ms ease-out transitions. Hero background drifts subtly; cards lift on focus. Avoid rapid parallax or looping motion that could distract from viewing.

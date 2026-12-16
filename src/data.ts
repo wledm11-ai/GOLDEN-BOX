@@ -76,3 +76,10 @@ export const sectionCopy: Record<Section, { eyebrow: string; title: string; desc
   Movies: { eyebrow: 'The movie shelf', title: 'Stories with a pulse.', description: 'Big worlds, sharp turns, and one more before bed.' },
   Series: { eyebrow: 'Series to stay with', title: 'The next episode is waiting.', description: 'Long-form stories built for the long weekend.' },
 };
+
+export const folders: Record<Section, string[]> = {
+  Home: ['All titles', 'Continue watching', 'Trending now', 'New releases', 'Top rated'],
+  'Live TV': ['All channels', 'News', 'Sports', 'Entertainment', 'Kids'],
+  Movies: ['All movies', 'Action', 'Sci-Fi', 'Drama', 'Family'],
+  Series: ['All series', 'Trending', 'Crime', 'Mystery', 'Comedy'],
+};

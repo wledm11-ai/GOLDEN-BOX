@@ -103,9 +103,17 @@ export async function loadXtreamCatalog(profile: XtreamProfile): Promise<XtreamC
 export async function loadXtreamSection(profile: XtreamProfile, section: XtreamSection, categoryId?: string, start = 0, limit = 500): Promise<Title[]> {
   const extra: Record<string, string> = { limit: String(limit), start: String(start) };
   if (categoryId) extra.category_id = categoryId;
+  const streamRequest = async <T>(action: string) => {
+    const first = await request<T>(profile, action, extra);
+    if (Array.isArray(first) && first.length === 0 && categoryId) {
+      const fallbackExtra = { limit: String(limit), start: String(start) };
+      return request<T>(profile, action, fallbackExtra);
+    }
+    return first;
+  };
   if (section === 'Live TV') {
     const categories = await request<Category[]>(profile, 'get_live_categories');
-    const streams = await request<Array<Record<string, unknown>>>(profile, 'get_live_streams', extra);
+    const streams = await streamRequest<Array<Record<string, unknown>>>('get_live_streams');
     const categoryName = (id: unknown) => categories.find((item) => item.category_id === String(id))?.category_name || 'General';
     return streams.map((item, index) => {
       const id = String(item.stream_id || `live-${index}`);
@@ -115,7 +123,7 @@ export async function loadXtreamSection(profile: XtreamProfile, section: XtreamS
   }
   if (section === 'Movies') {
     const categories = await request<Category[]>(profile, 'get_vod_categories');
-    const streams = await request<Array<Record<string, unknown>>>(profile, 'get_vod_streams', extra);
+    const streams = await streamRequest<Array<Record<string, unknown>>>('get_vod_streams');
     const categoryName = (id: unknown) => categories.find((item) => item.category_id === String(id))?.category_name || 'General';
     return streams.map((item, index) => {
       const id = String(item.stream_id || `movie-${index}`);
@@ -125,7 +133,7 @@ export async function loadXtreamSection(profile: XtreamProfile, section: XtreamS
     });
   }
   const categories = await request<Category[]>(profile, 'get_series_categories');
-  const series = await request<Array<Record<string, unknown>>>(profile, 'get_series', extra);
+  const series = await streamRequest<Array<Record<string, unknown>>>('get_series');
   const categoryName = (id: unknown) => categories.find((item) => item.category_id === String(id))?.category_name || 'General';
   return series.map((item, index) => {
     const id = String(item.series_id || `series-${index}`);

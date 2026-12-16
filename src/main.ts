@@ -298,6 +298,7 @@ function bindEvents() {
   document.querySelectorAll<HTMLElement>('[data-title]').forEach((el) => el.addEventListener('click', () => {
     const title = titles.find((item) => item.id === el.dataset.title) || null;
     if (title?.type === 'Live TV') { playerTitle = title; playerFullscreen = false; focusedId = 'player-play'; render(); return; }
+    if (title?.source === 'xtream') { void startPlayback(title); return; }
     selectedTitle = title;
     focusedId = 'modal-close';
     render();

@@ -1,10 +1,11 @@
 import './styles.css';
 import { folders as demoFolders, sectionCopy, sections, titles as demoTitles, type Section, type Title } from './data';
-import { loadSeriesStream, loadXtreamCatalog, type XtreamFolders, type XtreamProfile } from './xtream';
+import { loadSeriesStream, loadXtreamCatalog, loadXtreamSection, type XtreamCategoryIds, type XtreamFolders, type XtreamProfile, type XtreamSection } from './xtream';
 
 const heroImage = '/manus-storage/public/async-images/xH0LbKZRTiv94OK5IGgL3M/image-1.webp';
 let titles: Title[] = demoTitles;
 let folders: XtreamFolders = { ...demoFolders };
+let categoryIds: XtreamCategoryIds = { 'Live TV': {}, Movies: {}, Series: {} };
 let activeSection: Section = 'Home';
 let activeFolder = folders.Home[0];
 let focusedId = 'play-featured';
@@ -163,21 +164,43 @@ function settingsModal() {
 async function connectXtream() {
   if (!xtreamProfile.server || !xtreamProfile.username || !xtreamProfile.password) return;
   providerState = 'loading';
-  providerMessage = 'Loading channels, movies, and series…';
+  providerMessage = 'Checking account and loading categories…';
   render();
   try {
     const catalog = await loadXtreamCatalog(xtreamProfile);
-    titles = catalog.titles;
+    titles = [];
     folders = catalog.folders;
+    categoryIds = catalog.categoryIds;
     activeSection = 'Home';
     activeFolder = folders.Home[0];
     providerState = 'connected';
-    providerMessage = `${catalog.titles.length} titles loaded${catalog.warnings.length ? ` · ${catalog.warnings.length} large list(s) skipped` : ''}`;
+    providerMessage = `Connected. Select Live TV, Movies, or Series to load content`;
     render();
-    showToast(catalog.warnings.length ? `Connected partially. Loaded ${catalog.titles.length} titles.` : `Connected. Loaded ${catalog.titles.length} titles.`);
+    showToast(catalog.warnings.length ? 'Connected with some category warnings.' : 'Xtream connected. Choose a section to load content.');
   } catch (error) {
     providerState = 'error';
     providerMessage = error instanceof Error ? error.message : 'Could not reach the Xtream server';
+    render();
+    showToast(providerMessage);
+  }
+}
+
+async function loadSection(section: Section, folder: string) {
+  if (section === 'Home' || providerState === 'demo' || providerState === 'loading') return;
+  const xtreamSection = section as XtreamSection;
+  const categoryId = categoryIds[xtreamSection][folder];
+  providerState = 'loading';
+  titles = [];
+  providerMessage = `Loading ${folder}…`; 
+  render();
+  try {
+    titles = await loadXtreamSection(xtreamProfile, xtreamSection, categoryId);
+    providerState = 'connected';
+    providerMessage = `${titles.length} items loaded from ${folder}`;
+    render();
+  } catch (error) {
+    providerState = 'error';
+    providerMessage = error instanceof Error ? error.message : `Could not load ${folder}`;
     render();
     showToast(providerMessage);
   }
@@ -234,8 +257,21 @@ function handleAction(action: string, target?: HTMLElement) {
     if (xtreamProfile.server && xtreamProfile.username && xtreamProfile.password) void connectXtream();
     return;
   }
-  if (target?.dataset.folder) { activeFolder = target.dataset.folder; focusedId = `folder-${activeFolder}`; render(); return; }
-  if (target?.dataset.section) { activeSection = target.dataset.section as Section; activeFolder = folders[activeSection][0]; focusedId = `nav-${activeSection}`; render(); }
+  if (target?.dataset.folder) {
+    activeFolder = target.dataset.folder;
+    focusedId = `folder-${activeFolder}`;
+    render();
+    void loadSection(activeSection, activeFolder);
+    return;
+  }
+  if (target?.dataset.section) {
+    activeSection = target.dataset.section as Section;
+    const sectionFolders = folders[activeSection];
+    activeFolder = activeSection === 'Home' ? sectionFolders[0] : (sectionFolders[1] || sectionFolders[0]);
+    focusedId = `nav-${activeSection}`;
+    render();
+    void loadSection(activeSection, activeFolder);
+  }
 }
 
 function bindEvents() {

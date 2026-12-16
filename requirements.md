@@ -11,5 +11,8 @@
 - Display folders vertically inside each top-level section, with a clear active-folder state.
 - Display catalog cards in a five-card-per-row TV grid with vertical page scrolling.
 - Selecting a title opens a detail view with description, rating, and cast chips.
+- Live TV must expose a small in-section preview before opening the player full screen.
+- Movie and series playback must expose play/pause, seek backward/forward, full-screen, and subtitle controls.
+- Keep the current player source replaceable by Xtream stream URLs and provider subtitle tracks.
 - Leave clear integration seams for TMDB metadata/images, online subtitles, and Xtream playlists; do not require secrets in this prototype.
 - Use sample content only; do not imply the sample catalog is connected to a real service.

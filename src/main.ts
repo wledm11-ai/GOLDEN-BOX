@@ -6,7 +6,12 @@ let activeSection: Section = 'Home';
 let activeFolder = folders.Home[0];
 let focusedId = 'play-featured';
 let selectedTitle: Title | null = null;
+let playerTitle: Title | null = null;
+let playerFullscreen = false;
+let subtitlesOn = true;
 let query = '';
+
+const demoVideo = 'https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4';
 
 const app = document.querySelector<HTMLDivElement>('#app')!;
 
@@ -24,6 +29,20 @@ function card(title: Title) {
     <span class="poster-title">${title.title}</span>
     <span class="poster-meta">${title.type} · ${title.year}</span>
   </button>`;
+}
+
+function playerMarkup(title: Title, fullscreen = false, preview = false) {
+  return `<div class="player-shell ${fullscreen ? 'player-fullscreen' : 'player-preview'}" data-player="true">
+    <div class="video-frame">
+      <video class="media-video" poster="${title.poster}" preload="metadata" ${fullscreen ? 'autoplay muted' : ''}>
+        <source src="${demoVideo}" type="video/mp4" />
+        ${subtitlesOn ? '<track kind="subtitles" src="/subtitles/demo-ar.vtt" srclang="ar" label="العربية" default />' : ''}
+      </video>
+      <div class="video-empty"><span class="video-mark">▶</span><strong>${preview ? 'Live preview' : 'CinemaBox player'}</strong><small>${preview ? 'Press Enter for full screen' : 'Demo source — connect your provider to play'}</small></div>
+      <div class="player-topline"><span class="quality-pill">${title.type === 'Live TV' ? 'LIVE' : '4K UHD'}</span><span>${title.title}</span><button class="player-close focusable" data-focus="player-close" data-action="close-player" aria-label="Close player">×</button></div>
+      <div class="player-controls"><button class="player-control focusable" data-focus="player-play" data-action="play-pause" aria-label="Play or pause">▶</button><button class="player-control focusable" data-focus="player-back" data-action="seek-back" aria-label="Back ten seconds">↶</button><button class="player-control focusable" data-focus="player-forward" data-action="seek-forward" aria-label="Forward ten seconds">↷</button><div class="player-progress"><span></span></div><span class="player-time">00:00 / 02:14</span><button class="player-control text-control focusable ${subtitlesOn ? 'enabled' : ''}" data-focus="player-subtitles" data-action="subtitles" aria-label="Toggle subtitles">CC</button><button class="player-control text-control focusable" data-focus="player-fullscreen" data-action="toggle-fullscreen" aria-label="Toggle full screen">⛶</button></div>
+    </div>
+  </div>`;
 }
 
 function render() {
@@ -60,6 +79,14 @@ function render() {
         <div class="hero-vignette"></div>
       </section>
 
+      ${activeSection === 'Live TV' ? `<section class="live-stage" aria-label="Live TV preview">
+        <div class="live-stage-heading"><div><p class="eyebrow">Live channel preview</p><h2>Watch before you open</h2></div><span class="live-now-pill"><i></i> Live now</span></div>
+        <div class="live-stage-layout">
+          ${playerMarkup(titles.find((item) => item.type === 'Live TV') || titles[0], false, true)}
+          <div class="live-channel-list"><p class="folder-label">Channels</p>${titles.filter((item) => item.type === 'Live TV').map((channel) => `<button class="channel-item focusable" data-focus="channel-${channel.id}" data-title="${channel.id}"><span class="channel-thumb"><img src="${channel.poster}" alt="" /></span><span><b>${channel.title}</b><small>${channel.genre}</small></span><em>LIVE</em></button>`).join('')}<button class="channel-item focusable" data-focus="channel-demo" data-action="open-player"><span class="channel-thumb channel-icon">▶</span><span><b>World Cinema</b><small>Featured stream</small></span><em>LIVE</em></button></div>
+        </div>
+      </section>` : ''}
+
       <section class="content-area" aria-label="Content folders and cards">
         <div class="section-heading"><div><p class="eyebrow">Your library</p><h2>${activeSection === 'Home' ? 'Browse your library' : `${activeSection} library`}</h2></div><span class="shelf-count">${shelf.length} titles</span></div>
         <div class="library-layout">
@@ -74,6 +101,7 @@ function render() {
       <footer class="statusbar"><span class="status-icon">▣</span><span><strong>Ready to watch</strong><small> Your remote is connected</small></span><span class="status-key">Press <b>Enter</b> to open</span></footer>
     </main>
     ${selectedTitle ? detailsModal(selectedTitle) : ''}
+    ${playerTitle ? `<div class="player-overlay ${playerFullscreen ? 'is-fullscreen' : ''}" data-action="close-player">${playerMarkup(playerTitle, playerFullscreen, false)}</div>` : ''}
     <div class="toast" role="status" aria-live="polite"></div>
   `;
   bindEvents();
@@ -98,9 +126,14 @@ function showToast(message: string) {
 
 function handleAction(action: string, target?: HTMLElement) {
   if (action === 'close-details') { selectedTitle = null; focusedId = 'card-emberfall'; render(); return; }
+  if (action === 'close-player') { playerTitle = null; playerFullscreen = false; focusedId = 'nav-Live TV'; render(); return; }
   if (action === 'info') { selectedTitle = titles[0]; render(); return; }
-  if (action === 'play') { showToast('Playback demo — connect your provider to start streaming.'); return; }
-  if (action === 'subtitles') { showToast('Online subtitles are ready for TMDB integration.'); return; }
+  if (action === 'play') { if (selectedTitle) { playerTitle = selectedTitle; selectedTitle = null; playerFullscreen = true; render(); } else showToast('Playback demo — connect your provider to start streaming.'); return; }
+  if (action === 'open-player') { playerTitle = titles.find((item) => item.type === 'Live TV') || titles[0]; playerFullscreen = true; render(); return; }
+  if (action === 'toggle-fullscreen') { playerFullscreen = !playerFullscreen; render(); return; }
+  if (action === 'play-pause') { const video = document.querySelector<HTMLVideoElement>('.player-overlay video, .live-stage video'); if (video) video.paused ? video.play() : video.pause(); return; }
+  if (action === 'seek-back' || action === 'seek-forward') { const video = document.querySelector<HTMLVideoElement>('.player-overlay video, .live-stage video'); if (video) video.currentTime = Math.max(0, video.currentTime + (action === 'seek-back' ? -10 : 10)); return; }
+  if (action === 'subtitles') { subtitlesOn = !subtitlesOn; showToast(subtitlesOn ? 'Arabic subtitles enabled.' : 'Subtitles disabled.'); return; }
   if (action === 'search') {
     const value = window.prompt('Search CinemaBox', query);
     if (value !== null) { query = value; activeSection = 'Home'; render(); }
@@ -112,6 +145,10 @@ function handleAction(action: string, target?: HTMLElement) {
 }
 
 function bindEvents() {
+  document.querySelectorAll<HTMLVideoElement>('.media-video').forEach((video) => {
+    video.addEventListener('play', () => video.closest('.video-frame')?.classList.add('is-playing'));
+    video.addEventListener('pause', () => video.closest('.video-frame')?.classList.remove('is-playing'));
+  });
   document.querySelectorAll<HTMLElement>('[data-section]').forEach((el) => el.addEventListener('click', () => handleAction('', el)));
   document.querySelectorAll<HTMLElement>('[data-folder]').forEach((el) => el.addEventListener('click', () => handleAction('', el)));
   document.querySelectorAll<HTMLElement>('[data-action]').forEach((el) => el.addEventListener('click', (event) => {
@@ -119,7 +156,9 @@ function bindEvents() {
     handleAction(el.dataset.action || '', el);
   }));
   document.querySelectorAll<HTMLElement>('[data-title]').forEach((el) => el.addEventListener('click', () => {
-    selectedTitle = titles.find((item) => item.id === el.dataset.title) || null;
+    const title = titles.find((item) => item.id === el.dataset.title) || null;
+    if (title?.type === 'Live TV') { playerTitle = title; playerFullscreen = false; focusedId = 'player-play'; render(); return; }
+    selectedTitle = title;
     focusedId = 'modal-close';
     render();
   }));
@@ -164,7 +203,8 @@ document.addEventListener('keydown', (event) => {
     if (active && active.matches('.focusable')) { event.preventDefault(); active.click(); }
   }
   if (event.key === 'Escape' || event.key === 'Backspace') {
-    if (selectedTitle) { event.preventDefault(); selectedTitle = null; focusedId = 'card-emberfall'; render(); }
+    if (playerTitle) { event.preventDefault(); playerTitle = null; playerFullscreen = false; render(); }
+    else if (selectedTitle) { event.preventDefault(); selectedTitle = null; focusedId = 'card-emberfall'; render(); }
   }
 });
 

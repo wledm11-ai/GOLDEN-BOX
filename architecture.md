@@ -42,4 +42,4 @@ A compact “C” aperture mark: two amber crescent strokes framing a small navy
 Marquee Amber `#FFB52E`.
 
 ## Technical Shape
-Vite + vanilla TypeScript/CSS, no backend in prototype. Data is isolated in `src/data.ts` so TMDB/Xtream adapters can replace it later. `src/main.ts` owns focus navigation, shelves, and the details dialog. Runtime serves `/manus-routes.json` for the root route.
+Vite + vanilla TypeScript/CSS, no backend in prototype. Data is isolated in `src/data.ts` so TMDB/Xtream adapters can replace it later. `src/main.ts` owns focus navigation, folders, catalog cards, the Live TV preview player, the full-screen player, details, subtitle toggling, and playback controls. The player accepts a provider stream URL later; the current build uses a public demo MP4 and a local WebVTT fixture. Runtime serves `/manus-routes.json` for the root route.

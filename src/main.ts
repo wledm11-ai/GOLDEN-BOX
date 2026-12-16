@@ -54,7 +54,7 @@ function playerMarkup(title: Title, fullscreen = false, preview = false) {
         <source src="${demoVideo}" type="video/mp4" />
         ${subtitlesOn ? '<track kind="subtitles" src="/subtitles/demo-ar.vtt" srclang="ar" label="العربية" default />' : ''}
       </video>
-      <div class="video-empty"><span class="video-mark">▶</span><strong>${preview ? 'Live preview' : 'CinemaBox player'}</strong><small>${preview ? 'Press Enter for full screen' : 'Demo source — connect your provider to play'}</small></div>
+      <div class="video-empty"><span class="video-mark">▶</span><strong>${preview ? 'Live preview' : 'GOLDEN BOX player'}</strong><small>${preview ? 'Press Enter for full screen' : 'Demo source — connect your provider to play'}</small></div>
       <div class="player-topline"><span class="quality-pill">${title.type === 'Live TV' ? 'LIVE' : '4K UHD'}</span><span>${title.title}</span><button class="player-close focusable" data-focus="player-close" data-action="close-player" aria-label="Close player">×</button></div>
       <div class="player-controls"><button class="player-control focusable" data-focus="player-play" data-action="play-pause" aria-label="Play or pause">▶</button><button class="player-control focusable" data-focus="player-back" data-action="seek-back" aria-label="Back ten seconds">↶</button><button class="player-control focusable" data-focus="player-forward" data-action="seek-forward" aria-label="Forward ten seconds">↷</button><div class="player-progress"><span></span></div><span class="player-time">00:00 / 02:14</span><button class="player-control text-control focusable ${subtitlesOn ? 'enabled' : ''}" data-focus="player-subtitles" data-action="subtitles" aria-label="Toggle subtitles">CC</button><button class="player-control text-control focusable" data-focus="player-fullscreen" data-action="toggle-fullscreen" aria-label="Toggle full screen">⛶</button></div>
     </div>
@@ -70,7 +70,7 @@ function render() {
     <main class="app-shell" style="--hero-image: url('${heroImage}')">
       <div class="ambient-glow"></div>
       <header class="topbar">
-        <button class="brand focusable" data-focus="brand" aria-label="CinemaBox home"><span class="aperture"><i></i></span><span class="brand-name">Cinema<span>Box</span></span><small>TV</small></button>
+        <button class="brand focusable" data-focus="brand" aria-label="GOLDEN BOX home"><span class="aperture"><i></i></span><span class="brand-name">GOLDEN<span> BOX</span></span><small>TV</small></button>
         <nav class="nav-pills" aria-label="Primary navigation">
           ${sections.map((section) => `<button class="nav-item focusable ${activeSection === section ? 'active' : ''}" data-focus="nav-${section}" data-section="${section}">${section}</button>`).join('')}
         </nav>
@@ -168,7 +168,7 @@ function handleAction(action: string, target?: HTMLElement) {
   if (action === 'seek-back' || action === 'seek-forward') { const video = document.querySelector<HTMLVideoElement>('.player-overlay video, .live-stage video'); if (video) video.currentTime = Math.max(0, video.currentTime + (action === 'seek-back' ? -10 : 10)); return; }
   if (action === 'subtitles') { subtitlesOn = !subtitlesOn; showToast(subtitlesOn ? 'Arabic subtitles enabled.' : 'Subtitles disabled.'); return; }
   if (action === 'search') {
-    const value = window.prompt('Search CinemaBox', query);
+    const value = window.prompt('Search GOLDEN BOX', query);
     if (value !== null) { query = value; activeSection = 'Home'; render(); }
     return;
   }

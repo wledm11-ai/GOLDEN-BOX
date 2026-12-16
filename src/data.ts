@@ -63,7 +63,7 @@ export const titles: Title[] = [
     id: 'aurora-live', title: 'Aurora Live', type: 'Live TV', genre: 'World, Culture', year: 2026,
     rating: 7.9, runtime: 'Live now',
     description: 'A live window into the night: music, city lights, and stories from around the world.',
-    poster: `${storage}image-3.webp`, cast: ['CinemaBox Live'], badge: 'LIVE',
+    poster: `${storage}image-3.webp`, cast: ['GOLDEN BOX Live'], badge: 'LIVE',
   },
 ];
 
@@ -71,7 +71,7 @@ export const sections = ['Home', 'Live TV', 'Movies', 'Series'] as const;
 export type Section = typeof sections[number];
 
 export const sectionCopy: Record<Section, { eyebrow: string; title: string; description: string }> = {
-  Home: { eyebrow: 'Tonight on CinemaBox', title: 'Your night starts here.', description: 'A hand-picked shelf of worlds worth getting lost in.' },
+  Home: { eyebrow: 'Tonight on GOLDEN BOX', title: 'Your night starts here.', description: 'A hand-picked shelf of worlds worth getting lost in.' },
   'Live TV': { eyebrow: 'Live now', title: 'Stay in the moment.', description: 'Channels and events ready for your next watch.' },
   Movies: { eyebrow: 'The movie shelf', title: 'Stories with a pulse.', description: 'Big worlds, sharp turns, and one more before bed.' },
   Series: { eyebrow: 'Series to stay with', title: 'The next episode is waiting.', description: 'Long-form stories built for the long weekend.' },

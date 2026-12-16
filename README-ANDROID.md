@@ -10,7 +10,17 @@ The web interface is packaged with Capacitor as an Android application.
 
 ## Build prerequisites
 
-Install Android Studio or the Android command-line SDK, JDK 21, and Android SDK Platform 36 / Build Tools. Then set `ANDROID_HOME` or create `android/local.properties` with a valid `sdk.dir`.
+Install Node.js 22, Android Studio, JDK 21, and Android SDK Platform 36 / Build Tools. Then set `ANDROID_HOME` or create `android/local.properties` with a valid `sdk.dir`.
+
+Important: do not open the `android` folder in Android Studio before installing the Node dependencies. Capacitor's `:capacitor-android` module is generated from `node_modules/@capacitor/android`; without it Gradle reports `No matching variant of project :capacitor-android was found`.
+
+From the project root, run the included setup script first:
+
+```bash
+./setup-android.sh
+```
+
+On Windows, double-click `setup-android.bat` or run it from Command Prompt. After it finishes, open the `android/` folder in Android Studio and sync Gradle.
 
 ## Build commands
 

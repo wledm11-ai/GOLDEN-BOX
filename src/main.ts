@@ -193,7 +193,7 @@ async function connectXtream() {
 async function loadSection(section: Section, folder: string, append = false) {
   if (section === 'Home' || providerState === 'demo' || providerState === 'loading') return;
   const xtreamSection = section as XtreamSection;
-  const categoryId = categoryIds[xtreamSection][folder];
+  const categoryId = categoryIds[xtreamSection][folder] || categoryIds[xtreamSection][folder.trim().toLowerCase()];
   const pageSize = 500;
   if (!append) { contentOffset = 0; titles = []; }
   providerState = 'loading';
